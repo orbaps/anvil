@@ -603,6 +603,17 @@ and construct_graphIR (graph : event_graph) (ci : cunit_info)
     List.map (fun (_,td) -> td.ld) tds |> Typing.merged_data graph (Some w) new_dtype ctx.current
   |  Read rlval ->
     let reg_ident = Lang.get_lvalue_reg_id rlval in
+    (match Typing.context_lookup ctx.cg_lt_ctx reg_ident with
+      | Some binding ->
+        AstAnnotator.attach_def_span e binding.binding_def_span;
+        CompileHelpers.raise_compile_error (Some ci.file_name) Except.[
+          Text "Type error:";
+          Text (Printf.sprintf
+            "'%s' is a let binding, not a register. Read it as '%s', without the '*'."
+            reg_ident reg_ident);
+          codespan_in ci.file_name e.span;
+        ]
+      | None -> ());
     let r = Utils.StringMap.find_opt reg_ident graph.regs
       |> unwrap_or_err ("Undefined register " ^ reg_ident) e.span in
     AstAnnotator.attach_def_span_expr e r;

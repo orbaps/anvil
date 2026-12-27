@@ -1,0 +1,7 @@
+proc top() {
+    loop {
+        let a = 4'd3;
+        let b = *a;
+        cycle 1
+    }
+}
